@@ -4296,7 +4296,7 @@ public class ClientModeImpl extends StateMachine {
                         if (mNetworkAgent == null) {
                             loge("CMD_START_CONNECT but no requests and not connected,"
                                     + " bailing");
-                            break;
+                            //break;
                         } else if (!mWifiPermissionsUtil.checkNetworkSettingsPermission(uid)) {
                             loge("CMD_START_CONNECT but no requests and connected, but app "
                                     + "does not have sufficient permissions, bailing");

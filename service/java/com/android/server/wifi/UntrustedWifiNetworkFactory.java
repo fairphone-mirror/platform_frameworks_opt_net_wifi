@@ -77,6 +77,7 @@ public class UntrustedWifiNetworkFactory extends NetworkFactory {
      * Check if there is at-least one connection request.
      */
     public boolean hasConnectionRequests() {
+        Log.e(TAG, "mConnectionReqCount " + mConnectionReqCount);
         return mConnectionReqCount > 0;
     }
 }

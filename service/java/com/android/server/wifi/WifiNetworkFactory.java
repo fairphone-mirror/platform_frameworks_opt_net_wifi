@@ -685,6 +685,11 @@ public class WifiNetworkFactory extends NetworkFactory {
      * Check if there is at least one connection request.
      */
     public boolean hasConnectionRequests() {
+        if (mVerboseLoggingEnabled) {
+            Log.d(TAG, "mGenericConnectionReqCount " + mGenericConnectionReqCount);
+            Log.d(TAG, "mActiveSpecificNetworkRequest " + mActiveSpecificNetworkRequest);
+            Log.d(TAG, "mConnectedSpecificNetworkRequest " + mConnectedSpecificNetworkRequest);
+        }
         return mGenericConnectionReqCount > 0 || mActiveSpecificNetworkRequest != null
                 || mConnectedSpecificNetworkRequest != null;
     }
