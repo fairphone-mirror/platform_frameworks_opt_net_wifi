@@ -91,8 +91,6 @@ public class SarManager {
     private final TelephonyManager mTelephonyManager;
     private final AudioManager mAudioManager;
     private final WifiPhoneStateListener mPhoneStateListener;
-    private final WifiPhoneStateListener mDataStateListener;
-    private final WifiPhoneStateListener mMobileDataListener;
     private final WifiNative mWifiNative;
     private final Handler mHandler;
     private final Looper mLooper;
@@ -111,8 +109,6 @@ public class SarManager {
         mAudioManager = mContext.getSystemService(AudioManager.class);
         mHandler = new WifiHandler(TAG, looper);
         mPhoneStateListener = new WifiPhoneStateListener(looper);
-        mDataStateListener = new WifiPhoneStateListener(looper);
-        mMobileDataListener = new WifiPhoneStateListener(looper);
     }
 
     /**
@@ -124,10 +120,6 @@ public class SarManager {
             mSarInfo = new SarInfo();
             setSarConfigsInInfo();
             registerListeners();
-
-            Log.d(TAG,"Manually reset the Sar state");
-            handleScreenStateChanged(true);
-            setClientWifiState(WifiManager.WIFI_STATE_ENABLED);
         }
     }
 
@@ -179,10 +171,17 @@ public class SarManager {
         return mode == AudioManager.MODE_IN_COMMUNICATION || mode == AudioManager.MODE_IN_CALL;
     }
 
+    //[BUG]-Add-begin by jie.zhang 2022-03-17 [FP4-3579]Wifi Reduce SAR
+    private boolean isEarPieceOn() {
+        return "0".equals(android.os.SystemProperties.get("vendor.sys.rf.sar.status","-1"));
+    }
+
     private void checkAudioDevice() {
         // First Check if audio stream is on
         boolean voiceStreamActive = isVoiceCallStreamActive();
-        boolean earPieceActive;
+
+
+        /*boolean earPieceActive;
 
         if (voiceStreamActive) {
             // Check on the audio route
@@ -193,13 +192,14 @@ public class SarManager {
             }
         } else {
             earPieceActive = false;
-        }
+        }*/
 
         // If audio route has changed, update SAR
-        if (earPieceActive != mSarInfo.isEarPieceActive) {
-            mSarInfo.isEarPieceActive = earPieceActive;
+        if (isEarPieceOn() != mSarInfo.isEarPieceActive) {
+            mSarInfo.isEarPieceActive = isEarPieceOn();
             updateSarScenario();
         }
+        //[BUG]-Add-end by jie.zhang
 
         // Now should we proceed with the checks
         if (!mScreenOn && !voiceStreamActive) {
@@ -299,53 +299,6 @@ public class SarManager {
         Log.i(TAG, "Registering for telephony call state changes");
         mTelephonyManager.listen(
                 mPhoneStateListener, PhoneStateListener.LISTEN_CALL_STATE);
-        mTelephonyManager.listen(mDataStateListener, PhoneStateListener.LISTEN_DATA_ACTIVITY);
-    }
-
-    private void onDataActivityChangeEvent(int direction) {
-        boolean newIsDataActivityNeed;
-        switch (direction) {
-            case TelephonyManager.DATA_ACTIVITY_DORMANT:
-            case TelephonyManager.DATA_ACTIVITY_NONE:
-                newIsDataActivityNeed = false;
-                break;
-            case TelephonyManager.DATA_ACTIVITY_IN:
-            case TelephonyManager.DATA_ACTIVITY_OUT:
-            case TelephonyManager.DATA_ACTIVITY_INOUT:
-                newIsDataActivityNeed = true;
-                break;
-            default:
-                Log.e(TAG, "Invalid Data State: " + direction);
-                return;
-        }
-
-        /* Report change to HAL if needed */
-        if (mSarInfo.isDataActivityNeed != newIsDataActivityNeed) {
-            mSarInfo.isDataActivityNeed = newIsDataActivityNeed;
-
-            if (mVerboseLoggingEnabled) {
-                Log.d(TAG,"Data State = " + newIsDataActivityNeed);
-            }
-            updateSarScenario();
-        }
-    }
-
-    private void onDataConnectionStateChangedChangeEvent(int state) {
-        boolean newIsDataActivityNeed;
-        if (mVerboseLoggingEnabled) {
-            Log.d(TAG,"Mobile Data State in  = " + state);
-        }
-
-        if(state==0) {
-            newIsDataActivityNeed = false;
-            if (mSarInfo.isDataActivityNeed != newIsDataActivityNeed) {
-                mSarInfo.isDataActivityNeed = newIsDataActivityNeed;
-                if (mVerboseLoggingEnabled) {
-                    Log.d(TAG,"Mobile Data State = " + newIsDataActivityNeed);
-                }
-                updateSarScenario();
-            }
-        }
     }
 
     /**
@@ -365,10 +318,6 @@ public class SarManager {
         } else {
             /* No change so exiting with no action */
             return;
-        }
-
-        if (mVerboseLoggingEnabled) {
-            Log.d(TAG, "WifiClient Enabled = " + newIsEnabled);
         }
 
         /* Report change to HAL if needed */
@@ -397,10 +346,6 @@ public class SarManager {
             return;
         }
 
-        if (mVerboseLoggingEnabled) {
-            Log.d(TAG, "WifiSap Enabled = " + newIsEnabled);
-        }
-
         /* Report change to HAL if needed */
         if (mSarInfo.isWifiSapEnabled != newIsEnabled) {
             mSarInfo.isWifiSapEnabled = newIsEnabled;
@@ -425,10 +370,6 @@ public class SarManager {
         } else {
             /* No change so exiting with no action */
             return;
-        }
-
-        if (mVerboseLoggingEnabled) {
-            Log.d(TAG, "WifiScanOnly Enabled = " + newIsEnabled);
         }
 
         /* Report change to HAL if needed */
@@ -519,17 +460,6 @@ public class SarManager {
             }
             onCellStateChangeEvent(state);
         }
-
-        @Override
-            public void onDataActivity(int direction) {
-            onDataActivityChangeEvent(direction);
-        }
-
-        @Override
-            public void onDataConnectionStateChanged(int state) {
-            onDataConnectionStateChangedChangeEvent(state);
-        }
-
     }
 
     /**
@@ -549,12 +479,5 @@ public class SarManager {
         }
 
         return;
-    }
-
-    public String getSarInfoString() {
-        if (mSarInfo == null) {
-            mSarInfo = new SarInfo();
-        }
-        return mSarInfo.toString();
     }
 }

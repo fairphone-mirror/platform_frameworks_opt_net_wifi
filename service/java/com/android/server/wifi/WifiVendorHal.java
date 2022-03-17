@@ -2443,10 +2443,6 @@ public class WifiVendorHal {
      * It handles the case when the device is running the V1_2 version of WifiChip HAL
      */
     private boolean sarPowerBackoffRequired_1_2(SarInfo sarInfo) {
-        if (isCustomizeSarProduct()) {
-            mLog.d("sarPowerBackoffRequired_1_2 always return true when isCustomizeSarProduct");
-            return true;
-        }
         if (sarInfo.sarSapSupported && sarInfo.isWifiSapEnabled) {
             return true;
         }
@@ -2454,20 +2450,6 @@ public class WifiVendorHal {
             return true;
         }
         return false;
-    }
-
-    private boolean isCustomizeSarProduct() {
-        String product = android.os.SystemProperties.get("ro.build.product");
-        boolean isCustomize = false;
-        switch (product) {
-            case "FP4":
-                isCustomize = true;
-                break;
-            default:
-                mLog.e("The product is " + product);
-                break;
-        }
-        return isCustomize;
     }
 
     /**
@@ -2482,20 +2464,8 @@ public class WifiVendorHal {
      * behavior, and the only valid scenario would be when a voice call is ongoing.
      */
     private int frameworkToHalTxPowerScenario_1_2(SarInfo sarInfo) {
-        if (isCustomizeSarProduct()) {
-            boolean isCellularOn = sarInfo.isVoiceCall || sarInfo.isDataActivityNeed;
-            if (isCellularOn && sarInfo.isEarPieceActive) {
-                return android.hardware.wifi.V1_2.IWifiChip.TxPowerScenario.ON_HEAD_CELL_ON;
-            } else if (isCellularOn && !sarInfo.isEarPieceActive && sarInfo.isWifiSapEnabled) {
-                return android.hardware.wifi.V1_2.IWifiChip.TxPowerScenario.ON_BODY_CELL_ON;
-            } else if (isCellularOn && !sarInfo.isEarPieceActive && !sarInfo.isWifiSapEnabled){
-                return android.hardware.wifi.V1_2.IWifiChip.TxPowerScenario.ON_BODY_CELL_OFF;
-            } else {
-                return android.hardware.wifi.V1_2.IWifiChip.TxPowerScenario.ON_HEAD_CELL_OFF;
-            }
-        }
-
-        if (sarInfo.sarSapSupported && sarInfo.sarVoiceCallSupported) {
+        //[BUG]-Add-begin by jie.zhang 2022-03-17 [FP4-3579]Wifi Reduce SAR
+        /*if (sarInfo.sarSapSupported && sarInfo.sarVoiceCallSupported) {
             if (sarInfo.isVoiceCall || sarInfo.isEarPieceActive) {
                 return android.hardware.wifi.V1_2.IWifiChip
                         .TxPowerScenario.ON_HEAD_CELL_ON;
@@ -2504,7 +2474,16 @@ public class WifiVendorHal {
                         .TxPowerScenario.ON_BODY_CELL_ON;
             } else {
                 throw new IllegalArgumentException("bad scenario: no voice call/softAP active");
+            }*/
+        if (sarInfo.sarSapSupported && sarInfo.sarVoiceCallSupported) {
+            if (sarInfo.isVoiceCall || sarInfo.isEarPieceActive) {
+                return android.hardware.wifi.V1_2.IWifiChip.TxPowerScenario.ON_BODY_CELL_OFF;
+            } else if (sarInfo.isWifiSapEnabled) {
+                return android.hardware.wifi.V1_2.IWifiChip.TxPowerScenario.ON_BODY_CELL_ON;
+            } else {
+                return android.hardware.wifi.V1_2.IWifiChip.TxPowerScenario.ON_HEAD_CELL_OFF;
             }
+        //[BUG]-Add-end by jie.zhang
         } else if (sarInfo.sarVoiceCallSupported) {
             /* SAR SoftAP input not supported, act like V1_1 */
             if (sarInfo.isVoiceCall || sarInfo.isEarPieceActive) {

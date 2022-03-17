@@ -61,7 +61,6 @@ public class SarInfo {
     public boolean isWifiSapEnabled = false;
     public boolean isWifiScanOnlyEnabled = false;
     public boolean isVoiceCall = false;
-    public boolean isDataActivityNeed = false;
     public boolean isEarPieceActive = false;
     public int attemptedSarScenario = RESET_SAR_SCENARIO;
 
@@ -70,7 +69,6 @@ public class SarInfo {
     /* Variables representing the last successfully reported values to hal */
     private boolean mLastReportedIsWifiSapEnabled = false;
     private boolean mLastReportedIsVoiceCall = false;
-    private boolean mLastReportedIsDataActivityNeed = false;
     private boolean mLastReportedIsEarPieceActive = false;
     private int mLastReportedScenario = INITIAL_SAR_SCENARIO;
     private long mLastReportedScenarioTs = 0;
@@ -103,7 +101,6 @@ public class SarInfo {
         /* Check if some change happened since last successful reporting */
         return ((isWifiSapEnabled != mLastReportedIsWifiSapEnabled)
                 || (isVoiceCall != mLastReportedIsVoiceCall)
-                || (isDataActivityNeed != mLastReportedIsDataActivityNeed)
                 || (isEarPieceActive != mLastReportedIsEarPieceActive));
     }
 
@@ -115,7 +112,6 @@ public class SarInfo {
     public void reportingSuccessful() {
         mLastReportedIsWifiSapEnabled = isWifiSapEnabled;
         mLastReportedIsVoiceCall = isVoiceCall;
-        mLastReportedIsDataActivityNeed = isDataActivityNeed;
         mLastReportedIsEarPieceActive = isEarPieceActive;
         mLastReportedScenario = attemptedSarScenario;
         mLastReportedScenarioTs = System.currentTimeMillis();
@@ -160,7 +156,6 @@ public class SarInfo {
         pw.println("Dump of SarInfo");
         pw.println("Current values:");
         pw.println("    Voice Call state is: " + isVoiceCall);
-        pw.println("    Data state is: " + isDataActivityNeed);
         pw.println("    Wifi Client state is: " + isWifiClientEnabled);
         pw.println("    Wifi Soft AP state is: " + isWifiSapEnabled);
         pw.println("    Wifi ScanOnly state is: " + isWifiScanOnlyEnabled);
@@ -168,32 +163,9 @@ public class SarInfo {
         pw.println("Last reported values:");
         pw.println("    Soft AP state is: " + mLastReportedIsWifiSapEnabled);
         pw.println("    Voice Call state is: " + mLastReportedIsVoiceCall);
-        pw.println("    Data state is: " + mLastReportedIsDataActivityNeed);
         pw.println("    Earpiece state is: " + mLastReportedIsEarPieceActive);
         pw.println("Last reported scenario: " + mLastReportedScenario);
         pw.println("Reported " +  (System.currentTimeMillis() - mLastReportedScenarioTs) / 1000
                 + " seconds ago");
-    }
-
-    @Override
-    public String toString() {
-        return "SarInfo{" +
-                "sarVoiceCallSupported=" + sarVoiceCallSupported +
-                ", sarSapSupported=" + sarSapSupported +
-                ", isWifiClientEnabled=" + isWifiClientEnabled +
-                ", isWifiSapEnabled=" + isWifiSapEnabled +
-                ", isWifiScanOnlyEnabled=" + isWifiScanOnlyEnabled +
-                ", isVoiceCall=" + isVoiceCall +
-                ", isDataActivityNeed=" + isDataActivityNeed +
-                ", isEarPieceActive=" + isEarPieceActive +
-                ", attemptedSarScenario=" + attemptedSarScenario +
-                ", mAllWifiDisabled=" + mAllWifiDisabled +
-                ", mLastReportedIsWifiSapEnabled=" + mLastReportedIsWifiSapEnabled +
-                ", mLastReportedIsVoiceCall=" + mLastReportedIsVoiceCall +
-                ", mLastReportedIsDataActivityNeed=" + mLastReportedIsDataActivityNeed +
-                ", mLastReportedIsEarPieceActive=" + mLastReportedIsEarPieceActive +
-                ", mLastReportedScenario=" + mLastReportedScenario +
-                ", mLastReportedScenarioTs=" + mLastReportedScenarioTs +
-                '}';
     }
 }
