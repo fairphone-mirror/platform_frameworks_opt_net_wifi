@@ -2464,7 +2464,8 @@ public class WifiVendorHal {
      * behavior, and the only valid scenario would be when a voice call is ongoing.
      */
     private int frameworkToHalTxPowerScenario_1_2(SarInfo sarInfo) {
-        if (sarInfo.sarSapSupported && sarInfo.sarVoiceCallSupported) {
+        //[BUG]-Add-begin by jie.zhang 2022-03-17 [FP4-3579]Wifi Reduce SAR
+        /*if (sarInfo.sarSapSupported && sarInfo.sarVoiceCallSupported) {
             if (sarInfo.isVoiceCall || sarInfo.isEarPieceActive) {
                 return android.hardware.wifi.V1_2.IWifiChip
                         .TxPowerScenario.ON_HEAD_CELL_ON;
@@ -2473,7 +2474,16 @@ public class WifiVendorHal {
                         .TxPowerScenario.ON_BODY_CELL_ON;
             } else {
                 throw new IllegalArgumentException("bad scenario: no voice call/softAP active");
+            }*/
+        if (sarInfo.sarSapSupported && sarInfo.sarVoiceCallSupported) {
+            if (sarInfo.isVoiceCall || sarInfo.isEarPieceActive) {
+                return android.hardware.wifi.V1_2.IWifiChip.TxPowerScenario.ON_BODY_CELL_OFF;
+            } else if (sarInfo.isWifiSapEnabled) {
+                return android.hardware.wifi.V1_2.IWifiChip.TxPowerScenario.ON_BODY_CELL_ON;
+            } else {
+                return android.hardware.wifi.V1_2.IWifiChip.TxPowerScenario.ON_HEAD_CELL_OFF;
             }
+        //[BUG]-Add-end by jie.zhang
         } else if (sarInfo.sarVoiceCallSupported) {
             /* SAR SoftAP input not supported, act like V1_1 */
             if (sarInfo.isVoiceCall || sarInfo.isEarPieceActive) {

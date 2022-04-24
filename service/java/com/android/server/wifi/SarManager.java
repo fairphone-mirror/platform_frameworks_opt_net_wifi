@@ -171,10 +171,17 @@ public class SarManager {
         return mode == AudioManager.MODE_IN_COMMUNICATION || mode == AudioManager.MODE_IN_CALL;
     }
 
+    //[BUG]-Add-begin by jie.zhang 2022-03-17 [FP4-3579]Wifi Reduce SAR
+    private boolean isEarPieceOn() {
+        return "0".equals(android.os.SystemProperties.get("vendor.sys.rf.sar.status","-1"));
+    }
+
     private void checkAudioDevice() {
         // First Check if audio stream is on
         boolean voiceStreamActive = isVoiceCallStreamActive();
-        boolean earPieceActive;
+
+
+        /*boolean earPieceActive;
 
         if (voiceStreamActive) {
             // Check on the audio route
@@ -185,13 +192,14 @@ public class SarManager {
             }
         } else {
             earPieceActive = false;
-        }
+        }*/
 
         // If audio route has changed, update SAR
-        if (earPieceActive != mSarInfo.isEarPieceActive) {
-            mSarInfo.isEarPieceActive = earPieceActive;
+        if (isEarPieceOn() != mSarInfo.isEarPieceActive) {
+            mSarInfo.isEarPieceActive = isEarPieceOn();
             updateSarScenario();
         }
+        //[BUG]-Add-end by jie.zhang
 
         // Now should we proceed with the checks
         if (!mScreenOn && !voiceStreamActive) {

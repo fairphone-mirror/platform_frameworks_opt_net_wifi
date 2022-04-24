@@ -124,7 +124,6 @@ public class PasspointManager {
     private final WifiCarrierInfoManager mWifiCarrierInfoManager;
     private final MacAddressUtil mMacAddressUtil;
     private final WifiPermissionsUtil mWifiPermissionsUtil;
-
     /**
      * Map of package name of an app to the app ops changed listener for the app.
      */

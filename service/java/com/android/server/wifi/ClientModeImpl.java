@@ -2720,6 +2720,8 @@ public class ClientModeImpl extends StateMachine {
         intent.addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY_BEFORE_BOOT);
         NetworkInfo networkInfo = makeNetworkInfo();
         intent.putExtra(WifiManager.EXTRA_NETWORK_INFO, networkInfo);
+        Settings.Global.putString(mContext.getContentResolver(), Settings.Global.WTFITRACKER_NETWORKINFO,
+                networkInfo.toTransferString());
         mContext.sendStickyBroadcastAsUser(intent, UserHandle.ALL);
     }
 
@@ -2758,6 +2760,8 @@ public class ClientModeImpl extends StateMachine {
         intent.addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY_BEFORE_BOOT);
         NetworkInfo networkInfo = makeNetworkInfo();
         intent.putExtra(WifiManager.EXTRA_NETWORK_INFO, networkInfo);
+        Settings.Global.putString(mContext.getContentResolver(), Settings.Global.WTFITRACKER_NETWORKINFO,
+                networkInfo.toTransferString());
         //TODO(b/69974497) This should be non-sticky, but settings needs fixing first.
         mContext.sendStickyBroadcastAsUser(intent, UserHandle.ALL);
     }
@@ -4309,7 +4313,7 @@ public class ClientModeImpl extends StateMachine {
                         if (mNetworkAgent == null) {
                             loge("CMD_START_CONNECT but no requests and not connected,"
                                     + " bailing");
-                            break;
+                            //break;
                         } else if (!mWifiPermissionsUtil.checkNetworkSettingsPermission(uid)) {
                             loge("CMD_START_CONNECT but no requests and connected, but app "
                                     + "does not have sufficient permissions, bailing");
