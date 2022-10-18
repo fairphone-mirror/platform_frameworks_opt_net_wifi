@@ -58,7 +58,7 @@ int kDriverStateAccessRetrySleepMillis = 200;
 #endif
 
 static int insmod(const char *filename, const char *args) {
-  int ret;
+  int ret = 0;
   int fd;
 
   fd = TEMP_FAILURE_RETRY(open(filename, O_RDONLY | O_CLOEXEC | O_NOFOLLOW));
@@ -67,12 +67,12 @@ static int insmod(const char *filename, const char *args) {
     return -1;
   }
 
-  ret = syscall(__NR_finit_module, fd, args, 0);
-
-  close(fd);
-  if (ret < 0) {
+  if (syscall(__NR_finit_module, fd, args, 0) < 0) {
+    ret = -errno;
     PLOG(ERROR) << "finit_module return: " << ret;
   }
+
+  close(fd);
 
   return ret;
 }
@@ -183,7 +183,25 @@ int wifi_load_driver() {
     return 0;
   }
 
-  if (insmod(DRIVER_MODULE_PATH, DRIVER_MODULE_ARG) < 0) return -1;
+  /*
+   * Sometimes the wifi HAL can get into a state where the module is already
+   * loaded in a broken state and the wifi HAL isn't aware of this. In this
+   * case try unloading and reloading the kernel module.
+   */
+  int err = insmod(DRIVER_MODULE_PATH, DRIVER_MODULE_ARG);
+  if (err == -EEXIST) {
+    if (rmmod(DRIVER_MODULE_NAME) != 0) {
+      LOG(ERROR) << "After module load failure tried rmmod but failed.";
+      return -1;
+    }
+    if (insmod(DRIVER_MODULE_PATH, DRIVER_MODULE_ARG) < 0) {
+      LOG(ERROR) << "After module load failure tried rmmod and insmod but failed.";
+      return -1;
+    }
+    LOG(INFO) << "After module load failure tried rmmod and insmod and succeeded.";
+  } else if (err < 0) {
+    return -1;
+  }
 #endif
 
 #ifdef WIFI_DRIVER_STATE_CTRL_PARAM
