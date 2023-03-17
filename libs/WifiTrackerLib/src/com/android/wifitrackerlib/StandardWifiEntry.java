@@ -1308,6 +1308,9 @@ public class StandardWifiEntry extends WifiEntry {
             try {
                 final JSONObject keyJson = new JSONObject(string);
                 mSsid = keyJson.getString(KEY_SSID);
+                if (!TextUtils.isEmpty(mSsid) && mSsid.charAt(0) != '\"') {
+                    mSsid = "\"" + mSsid + "\"";
+                }
                 final JSONArray securityTypesJson =
                         keyJson.getJSONArray(KEY_SECURITY_TYPES);
                 for (int i = 0; i < securityTypesJson.length(); i++) {
