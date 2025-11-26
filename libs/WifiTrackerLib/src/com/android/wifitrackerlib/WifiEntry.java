@@ -20,6 +20,7 @@ import static android.net.wifi.WifiInfo.INVALID_RSSI;
 
 import static androidx.core.util.Preconditions.checkNotNull;
 
+import static com.android.settingslib.flags.Flags.newStatusBarIcons;
 import static com.android.wifitrackerlib.Utils.getNetworkPart;
 import static com.android.wifitrackerlib.Utils.getSingleSecurityTypeFromMultipleSecurityTypes;
 
@@ -1078,6 +1079,12 @@ public class WifiEntry {
         final int wifiInfoRssi = mWifiInfo.getRssi();
         if (wifiInfoRssi != INVALID_RSSI) {
             mWifiInfoLevel = mWifiManager.calculateSignalLevel(wifiInfoRssi);
+            if (newStatusBarIcons() && mWifiInfoLevel == 4) {
+                // TODO: FPSW-587, WifiManager.calculateSignalLevel(int) should return an appropriate
+                //  result based on newStatusBarIcons() and WifiIcons.WIFI_FULL_ICONS.length,
+                //  rather than performing mWifiInfoLevel-- here
+                mWifiInfoLevel--;
+            }
         }
         if (getConnectedState() == CONNECTED_STATE_CONNECTED) {
             if (mCalledConnect) {
